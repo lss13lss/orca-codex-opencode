@@ -70,6 +70,18 @@ Orca 的 [orchestration 技能](https://orca.dev/docs/cli/skills) 负责两个 C
 | 只用 GPT | 本次不派发 |
 | 交给 Flash，这次用独立标签页 | 新开会话，隔离上一次的上下文 |
 
+### 4. 可选：独立使用 OpenCode 的角色套件
+
+上面的协作体系不依赖自定义角色，可跳过本节。若想像单机 OpenCode 一样使用 Sisyphus 协调者和子代理，把 [agents](opencode/agents/) 复制到 `~/.config/opencode/agents/`，把 [my-guide.md](opencode/my-guide.md) 复制到 `~/.config/opencode/`：
+
+```bash
+mkdir -p ~/.config/opencode/agents
+cp opencode/agents/*.md ~/.config/opencode/agents/
+cp opencode/my-guide.md ~/.config/opencode/
+```
+
+然后在 `~/.config/opencode/opencode.jsonc`（旧配置若为 `opencode.json`，改对应文件）里加 `"default_agent": "sisyphus"`，并在 `"instructions"` 数组末尾追加 `my-guide.md` 的绝对路径，例如 `"/Users/<你的用户名>/.config/opencode/my-guide.md"`。保留原有 `model`、`provider` 和 API Key，不要写 `~`。重启 `opencode` 后默认进入 Sisyphus；`sisyphus-junior`、`oracle`、`librarian` 已锁定 `opencode-go/deepseek-v4.1-flash`，`sisyphus` 与 `prometheus` 继承全局默认模型。体系一派发任务时，脚本只在 Worker 进程里临时禁用这些自定义角色并使用 `build`，不影响独立使用。`my-guide.md` 可按自己的沟通偏好修改。
+
 ## 调度逻辑
 
 1. **规划**　[Codex 原生子代理](https://learn.chatgpt.com/docs/agent-configuration/subagents)继承主会话的服务商。这里由 GPT 把目标、允许修改的文件和验收条件写成一份任务，通过 [Orca](https://orca.dev/docs/cli/orchestration) 调用独立登录的 OpenCode。
@@ -81,4 +93,4 @@ Orca 的 [orchestration 技能](https://orca.dev/docs/cli/skills) 负责两个 C
 
 - **没有分屏**　确认从 Orca 本机终端新开了 Codex。请在 Codex 会话中让 GPT 运行 `python3 ~/.codex/skills/orca-flash/scripts/dispatch.py --check`。这一步依赖 Orca 和 Codex 注入的会话标识。
 - **看不到模型栏**　拉宽窗口，核对右侧显示的模型和供应商。模型 ID 或 OpenCode 界面变更时，检查脚本的 `MODEL` 和 `flash_ready()`。回执不明时先查原任务，避免重复派发。
-- **卸载**　在仓库根目录运行 `python3 setup_orca.py uninstall`。脚本移走本技能并删除自己添加的规则块，备份保存在 `~/.codex/backups/`。手动安装的内容需手动移除。Orca 官方技能与账号登录保留。
+- **卸载**　在仓库根目录运行 `python3 setup_orca.py uninstall`。脚本移走本技能并删除自己添加的规则块，备份保存在 `~/.codex/backups/`。手动安装的内容需手动移除。如装过 OpenCode 角色套件，再删除 `~/.config/opencode/agents/` 中 5 个同名文件、`my-guide.md`，以及配置里对应的 `default_agent` 和 `instructions` 条目。Orca 官方技能与账号登录保留。
