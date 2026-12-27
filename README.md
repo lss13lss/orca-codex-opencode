@@ -99,3 +99,7 @@ cp opencode/my-guide.md ~/.config/opencode/
 - **没有分屏**　确认从 Orca 本机终端新开了 Codex。请在 Codex 会话中让 GPT 运行 `python3 ~/.codex/skills/orca-flash/scripts/dispatch.py --check`。这一步依赖 Orca 和 Codex 注入的会话标识。
 - **看不到模型栏**　拉宽窗口，核对右侧显示的模型和供应商。模型 ID 或 OpenCode 界面变更时，检查脚本的 `MODEL` 和 `flash_ready()`。派发失败按官方恢复指引处理，状态不明时先核对原任务，受阻或回执不明时说明具体原因，禁止擅自改模型、重复派发或接管。
 - **卸载**　在仓库根目录运行 `python3 setup_orca.py uninstall`。脚本移走本技能并删除自己添加的规则块，备份保存在 `~/.codex/backups/`。手动安装的内容需手动移除。如装过 OpenCode 角色套件，再删除 `~/.config/opencode/agents/` 中 5 个同名文件、`my-guide.md`，以及配置里对应的 `default_agent` 和 `instructions` 条目。Orca 官方技能与账号登录保留。
+
+## 附：个人上下文笔记库（context-starter）
+
+仓库里的 [`context-starter/`](context-starter/README.md) 另附一套独立的个人上下文笔记库空模板与初始化脚本：`USER` / `COMMUNICATION` / `CURRENT` / `BOOTSTRAP` / `OBSERVATIONS` 模板、`Daily` 沉淀 Skill 与索引工具，不依赖 Orca。用 `python3 context-starter/init_context.py install --target ~/my-context --attach codex,opencode` 创建并接入客户端，详见 [context-starter/README.md](context-starter/README.md)。
