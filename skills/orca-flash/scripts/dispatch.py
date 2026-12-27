@@ -17,8 +17,8 @@ ORCA = (os.getenv("ORCA_CLI_COMMAND")
         or ("orca-dev" if os.getenv("ORCA_DEV_REPO_ROOT") else None)
         or ("orca-ide" if sys.platform.startswith("linux") else "orca"))
 OMO = re.compile(r"oh[-_]?my[-_]?open(?:code|agent)|\bomo\b|\bsisyphus\b|\bhephaestus\b", re.I)
-WORKER = """你是执行者。按本次任务和 Orca Dispatch 指示独立完成并自测。只用本会话的 OpenCode Go Flash，禁止启动其他 Agent、OmO 或 Codex。遵守现有权限，保护无关改动，不输出密钥或私人信息。
-普通问题自行排查。进度可写 task-update --note，只有关键阻塞才向协调者提问。按 Orca 指示用 worker_done 回传一次精简结果，列出文件、验证命令与结果、风险或阻塞。省略长日志。"""
+WORKER = """你是本次任务的唯一 Flash 执行者。按本次任务、Orca Dispatch 指示和任务范围完成所需调研、改动、文档、验证与排错，交付完整结果。只读任务不要求改文件或补文档。只用本会话的 OpenCode Go Flash，禁止启动其他 Agent、OmO、Orca Worker 或 Codex，不改模型。遵守现有权限，保护无关改动，不输出密钥或私人信息。
+普通问题自行排查。进度可写 task-update --note，仅需关键决策或确实无法自行解决时向协调者上报。按 Orca 指示用 worker_done 回传一次精简结果，列出改动文件、验证命令与结果、剩余风险或阻塞，省略长日志。"""
 
 
 def probe(args, cwd=None):
@@ -51,9 +51,29 @@ def shell_command(root):
 def verify_build(root):
     entries = json.loads(probe([*worker_env(), "opencode", "debug", "agents", "--standalone"], root))
     agents = {a["id"].lower(): a for a in entries}
-    model = agents.get("build", {}).get("model") or {}
-    if CUSTOM_ROLES.intersection(agents) or model != {"providerID": "opencode-go", "id": MODEL.split("/")[1]}:
-        raise ValueError("未能单独启用指定的 build 模型，保留原角色配置，暂停派发")
+    if CUSTOM_ROLES.intersection(agents):
+        raise ValueError("角色未隔离，保留原角色配置，暂停派发")
+    build = agents.get("build")
+    if build is None:
+        raise ValueError("未找到 build 角色，保留原角色配置，暂停派发")
+    expected = {"providerID": "opencode-go", "id": MODEL.split("/")[1]}
+    model = build.get("model")
+    if model == expected:
+        return
+    if model is not None:
+        raise ValueError("build 模型不符，保留原角色配置，暂停派发")
+    config = json.loads(probe([*worker_env(), "opencode", "debug", "config", "--standalone"], root))
+    document = config[-1] if isinstance(config, list) and config else None
+    info = document.get("info") if isinstance(document, dict) else None
+    config_agents = info.get("agents") if isinstance(info, dict) else None
+    build_config = config_agents.get("build") if isinstance(config_agents, dict) else None
+    expected_config = {"providerID": "opencode-go", "model": MODEL.split("/")[1]}
+    if not (isinstance(document, dict) and document.get("type") == "document"
+            and "path" not in document and isinstance(info, dict)
+            and info.get("default_agent") == "build"
+            and info.get("model") == expected_config and isinstance(build_config, dict)
+            and build_config.get("model") == expected_config):
+        raise ValueError("隔离配置与 build 模型不符，保留原角色配置，暂停派发")
 
 
 def pane_record():
